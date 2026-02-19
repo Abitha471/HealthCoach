@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Coach Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #d1fae5 0%, #f0fdf4 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .chatbot-container {
+            width: 100%;
+            max-width: 600px;
+            height: 90vh;
+            max-height: 800px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chatbot-header {
+            background: linear-gradient(135deg, #47d492 0%, #059669 100%);
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            border-bottom: 4px solid #036644;
+        }
+
+        .chatbot-header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .chatbot-header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            background: #fafbf5;
+        }
+
+        .message {
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 1rem;
+            border-radius: 12px;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+
+        .bot .message-bubble {
+            background: linear-gradient(135deg, #e0f7ff 0%, #f0fdf4 100%);
+            color: #1e3a1f;
+            border: 1px solid #a7f3d0;
+        }
+
+        .user .message-bubble {
+            background: linear-gradient(135deg, #47d492 0%, #059669 100%);
+            color: white;
+        }
+
+        .bot-icon {
+            font-size: 1.5rem;
+        }
+
+        .input-area {
+            padding: 1rem;
+            background: white;
+            border-top: 2px solid #e5e7eb;
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .input-group {
+            flex: 1;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        #userInput {
+            flex: 1;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        #userInput:focus {
+            outline: none;
+            border-color: #47d492;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #47d492 0%, #059669 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(71, 212, 146, 0.3);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .quick-btn {
+            background: linear-gradient(135deg, #e0f7ff 0%, #f0fdf4 100%);
+            border: 2px solid #a7f3d0;
+            color: #047857;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .quick-btn:hover {
+            background: #a7f3d0;
+            color: white;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #6b7280;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+
+        /* Scrollbar Styling */
+        .messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: #f0fdf4;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background: #a7f3d0;
+            border-radius: 3px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: #6ee7b7;
+        }
+
+        @media (max-width: 480px) {
+            .chatbot-container {
+                max-width: 100%;
+                height: 100vh;
+                max-height: none;
+                border-radius: 0;
+            }
+
+            .message-bubble {
+                max-width: 85%;
+            }
+
+            .chatbot-header h1 {
+                font-size: 1.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chatbot-container">
+        <!-- Header -->
+        <div class="chatbot-header">
+            <h1>💬 Health Coach Bot</h1>
+            <p>Let's talk about your lifestyle & workout</p>
+        </div>
+
+        <!-- Messages -->
+        <div class="messages-container" id="messagesContainer">
+            <!-- Messages will be added here -->
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="userInput" 
+                    placeholder="Tell me about your lifestyle..." 
+                    autocomplete="off"
+                >
+                <button class="send-btn" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const messagesContainer = document.getElementById('messagesContainer');
+        const userInput = document.getElementById('userInput');
+        let conversationStep = 0;
+        let userResponses = {};
+
+        // Questions to ask
+        const questions = [
+            {
+                question: "Hello! 👋 I'm your Health Coach. Let's start - How's your **current lifestyle**? (e.g., busy, sedentary, active, balanced)",
+                key: 'lifestyle'
+            },
+            {
+                question: "Got it! Now tell me about your **workout routine**. How often do you exercise? (e.g., never, 1x/week, 3x/week, daily)",
+                key: 'workout'
+            },
+            {
+                question: "How do you feel about your **sleep schedule**? (e.g., great, okay, poor, inconsistent)",
+                key: 'sleep'
+            },
+            {
+                question: "What about your **diet and nutrition**? (e.g., healthy, okay, poor, not sure)",
+                key: 'diet'
+            }
+        ];
+
+        // Solutions for negative responses
+        const solutions = {
+            lifestyle: {
+                negative: [
+                    "I see you're having a challenging lifestyle. Here are some tips:",
+                    "✅ Start small: Set one small goal for the day",
+                    "✅ Time management: Break your day into manageable chunks",
+                    "✅ Stress relief: Try 5-10 minutes of meditation or deep breathing",
+                    "✅ Sleep early: Aim for 7-8 hours of sleep",
+                    "Would you like specific recommendations?"
+                ],
+                positive: [
+                    "Great! Keep maintaining that balanced lifestyle! 🎯",
+                    "Here are ways to optimize it further:",
+                    "✅ Set fitness goals",
+                    "✅ Track your progress",
+                    "✅ Balance work and personal time"
+                ]
+            },
+            workout: {
+                negative: [
+                    "I notice you're not exercising much. No worries! Let's change that:",
+                    "✅ Start with 15-20 minutes daily walks",
+                    "✅ Try home workouts (YouTube has great free options)",
+                    "✅ Join a gym or fitness class",
+                    "✅ Set realistic goals (aim for 3-4x per week)",
+                    "What type of exercise interests you?"
+                ],
+                positive: [
+                    "Excellent! You have a healthy workout routine! 💪",
+                    "To keep improving:",
+                    "✅ Vary your exercises",
+                    "✅ Increase intensity gradually",
+                    "✅ Track your gains"
+                ]
+            },
+            sleep: {
+                negative: [
+                    "Poor sleep can affect your health. Let's fix this:",
+                    "✅ Sleep at consistent times (even weekends)",
+                    "✅ Avoid screens 1 hour before bed",
+                    "✅ Create a cool, dark sleeping environment",
+                    "✅ No caffeine after 2 PM",
+                    "✅ Try a bedtime routine (reading, stretching)",
+                    "Aim for 7-9 hours of quality sleep"
+                ],
+                positive: [
+                    "Great sleep schedule! That's important! 😴",
+                    "Keep it up by:",
+                    "✅ Maintaining consistency",
+                    "✅ Exercise during the day",
+                    "✅ Relaxing evening routines"
+                ]
+            },
+            diet: {
+                negative: [
+                    "Your diet needs improvement. Let's work on it:",
+                    "✅ Track what you eat for a week",
+                    "✅ Add more vegetables and fruits",
+                    "✅ Drink 8-10 glasses of water daily",
+                    "✅ Reduce sugary drinks and junk food",
+                    "✅ Eat more protein for muscle recovery",
+                    "Start small and make gradual changes!"
+                ],
+                positive: [
+                    "Your diet looks good! Keep it balanced! 🥗",
+                    "To maintain or improve:",
+                    "✅ Portion control",
+                    "✅ Balanced macros (protein, carbs, fats)",
+                    "✅ Stay hydrated"
+                ]
+            }
+        };
+
+        function isNegativeResponse(text) {
+            const negativeWords = ['bad', 'poor', 'terrible', 'awful', 'not well', 'not good', 'never', 'no', 'sedentary', 'inconsistent', 'unhealthy', 'lazy', 'none', 'zero', 'difficult', 'struggling', 'need help', 'horrible'];
+            const text_lower = text.toLowerCase();
+            return negativeWords.some(word => text_lower.includes(word));
+        }
+
+        function addMessage(text, isBot = true, isTyping = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isBot ? 'bot' : 'user'}`;
+
+            if (isTyping) {
+                messageDiv.innerHTML = `
+                    <div class="bot-icon">🤖</div>
+                    <div class="message-bubble">
+                        <div class="typing-indicator">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    ${isBot ? '<div class="bot-icon">🤖</div>' : ''}
+                    <div class="message-bubble">${text}</div>
+                `;
+            }
+
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return messageDiv;
+        }
+
+        function updateMessage(messageDiv, text) {
+            const bubble = messageDiv.querySelector('.message-bubble');
+            bubble.innerHTML = text;
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // Add user message
+            addMessage(text, false);
+            userInput.value = '';
+
+            // Process response
+            if (conversationStep < questions.length) {
+                const currentQuestion = questions[conversationStep];
+                userResponses[currentQuestion.key] = text;
+
+                // Show typing indicator
+                const typingMsg = addMessage('', true, true);
+
+                // Analyze response and provide solution or ask next
+                setTimeout(() => {
+                    const isNegative = isNegativeResponse(text);
+                    const solutionKey = currentQuestion.key;
+
+                    if (isNegative && solutions[solutionKey]) {
+                        // Provide solution
+                        const solutionText = solutions[solutionKey].negative.join('<br>');
+                        updateMessage(typingMsg, solutionText);
+                    } else if (solutions[solutionKey]) {
+                        // Positive response
+                        const solutionText = solutions[solutionKey].positive.join('<br>');
+                        updateMessage(typingMsg, solutionText);
+                    }
+
+                    // Ask next question after a delay
+                    setTimeout(() => {
+                        conversationStep++;
+                        if (conversationStep < questions.length) {
+                            addMessage(questions[conversationStep].question);
+                        } else {
+                            // End conversation
+                            const finalMsg = `
+                                Great! I've gathered information about your lifestyle. 📊<br><br>
+                                <strong>Summary:</strong><br>
+                                • Lifestyle: ${userResponses.lifestyle}<br>
+                                • Workout: ${userResponses.workout}<br>
+                                • Sleep: ${userResponses.sleep}<br>
+                                • Diet: ${userResponses.diet}<br><br>
+                                Want to create a personalized health plan? Go back to the <a href="page.html" style="color: #047857; text-decoration: underline;">Health Dashboard</a>!
+                            `;
+                            addMessage(finalMsg);
+                            userInput.disabled = true;
+                            userInput.placeholder = 'Chat completed! Check your dashboard.';
+                        }
+                    }, 1500);
+                }, 1200);
+            }
+        }
+
+        // Allow Enter key to send message
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Start conversation
+        window.addEventListener('DOMContentLoaded', () => {
+            addMessage(questions[0].question);
+            userInput.focus();
+        });
+    </script>
+</body>
+</html>

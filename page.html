@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #d1fae5 0%, #f0fdf4 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #47d492 0%, #059669 100%);
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar h1 {
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .navbar button {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .navbar button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        /* Dashboard Results - Shown by Default */
+        .dashboard {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+            display: block;
+        }
+
+        .dashboard.hidden {
+            display: none;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 1rem;
+        }
+
+        .dashboard-header h2 {
+            font-size: 1.8rem;
+            color: #1e3a1f;
+        }
+
+        .update-btn {
+            background: linear-gradient(135deg, #47d492 0%, #059669 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .update-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(71, 212, 146, 0.3);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f0fdf4 0%, #e0f7ff 100%);
+            border: 1px solid #a7f3d0;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #047857;
+        }
+
+        .metric-unit {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 0.5rem;
+        }
+
+        /* Edit Form - Hidden by Default */
+        .form-container {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .form-container.show {
+            display: block;
+        }
+
+        .form-container h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: #1e3a1f;
+            font-size: 1.5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #1e3a1f;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #47d492;
+            box-shadow: 0 0 0 3px rgba(71, 212, 146, 0.1);
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #47d492 0%, #059669 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(71, 212, 146, 0.3);
+        }
+
+        .btn-cancel {
+            background: #f3f4f6;
+            color: #333;
+            border: 2px solid #d1d5db;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-cancel:hover {
+            background: #e5e7eb;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 0.5rem;
+            }
+
+            .dashboard-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <div class="navbar">
+        <h1>🏥 Health Dashboard</h1>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <button onclick="openChatbot();" style="background: rgba(255, 255, 255, 0.2); color: white; border: none; padding: 0.5rem 1rem; border-radius: 5px; cursor: pointer; font-weight: 600;">💬 Chat with Coach</button>
+            <a href="food-analyzer.html" style="background: rgba(255, 255, 255, 0.2); color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 5px; cursor: pointer; font-weight: 600; display: inline-block;">🍎 Food Analyzer</a>
+            <button onclick="logout();">Logout</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Dashboard Results (Shown by Default) -->
+        <div id="dashboard" class="dashboard">
+            <div class="dashboard-header">
+                <h2>Welcome, <span id="displayName">User</span>! 👋</h2>
+                <button class="update-btn" onclick="showForm()">✏️ Update Details</button>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">BMI</div>
+                    <div class="metric-value" id="displayBMI">--</div>
+                    <div class="metric-unit" id="displayBMIStatus">Not calculated</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Daily Calorie Goal</div>
+                    <div class="metric-value" id="displayCalories">--</div>
+                    <div class="metric-unit">kcal/day</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Ideal Weight</div>
+                    <div class="metric-value" id="displayIdealWeight">--</div>
+                    <div class="metric-unit">kg</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Height</div>
+                    <div class="metric-value" id="displayHeight">--</div>
+                    <div class="metric-unit">cm</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Weight</div>
+                    <div class="metric-value" id="displayWeight">--</div>
+                    <div class="metric-unit">kg</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Age</div>
+                    <div class="metric-value" id="displayAge">--</div>
+                    <div class="metric-unit">years</div>
+                </div>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Protein Goal</div>
+                    <div class="metric-value" id="displayProtein">--</div>
+                    <div class="metric-unit">g/day</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Carbs Goal</div>
+                    <div class="metric-value" id="displayCarbs">--</div>
+                    <div class="metric-unit">g/day</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-label">Fats Goal</div>
+                    <div class="metric-value" id="displayFats">--</div>
+                    <div class="metric-unit">g/day</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Form (Hidden by Default) -->
+        <div id="formContainer" class="form-container">
+            <h2>Update Your Health Profile</h2>
+            <form id="healthForm" onsubmit="handleSubmit(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="fullName" placeholder="Enter your name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="number" id="age" placeholder="25" min="15" max="120" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Gender</label>
+                        <select id="gender" required>
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Height (cm)</label>
+                        <input type="number" id="height" placeholder="175" min="100" max="250" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Weight (kg)</label>
+                        <input type="number" id="weight" placeholder="70" min="30" max="300" step="0.1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Daily Activity Level</label>
+                        <select id="activityLevel" required>
+                            <option value="">Select Activity Level</option>
+                            <option value="sedentary">Sedentary (little exercise)</option>
+                            <option value="light">Light (1-3 days/week)</option>
+                            <option value="moderate">Moderate (3-5 days/week)</option>
+                            <option value="active">Active (6-7 days/week)</option>
+                            <option value="veryactive">Very Active (2x/day)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Daily Calorie Intake (kcal)</label>
+                        <input type="number" id="dailyCalories" placeholder="2000" min="1000" max="5000" required>
+                    </div>
+                </div>
+
+                <div class="form-buttons">
+                    <button type="submit" class="btn-submit">Save & View Results</button>
+                    <button type="button" class="btn-cancel" onclick="hideForm()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Chatbot Modal -->
+    <div id="chatbotModal" class="chatbot-modal">
+        <div class="chatbot-modal-content">
+            <div class="chatbot-header-modal">
+                <h3>💬 Health Coach Bot</h3>
+                <button class="close-chatbot" onclick="closeChatbot()">✕</button>
+            </div>
+            <div id="chatMessages" class="chat-messages"></div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="Tell me about your lifestyle..." autocomplete="off">
+                <button onclick="sendChatMessage()" class="chat-send-btn">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .chatbot-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chatbot-modal.active {
+            display: flex;
+        }
+
+        .chatbot-modal-content {
+            width: 90%;
+            max-width: 500px;
+            height: 600px;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .chatbot-header-modal {
+            background: linear-gradient(135deg, #47d492 0%, #059669 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 16px 16px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chatbot-header-modal h3 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .close-chatbot {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-chatbot:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background: #fafbf5;
+        }
+
+        .chat-message {
+            margin-bottom: 1rem;
+            display: flex;
+            animation: slideInChat 0.3s ease;
+        }
+
+        @keyframes slideInChat {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-message.bot {
+            justify-content: flex-start;
+        }
+
+        .chat-message.user {
+            justify-content: flex-end;
+        }
+
+        .chat-bubble {
+            max-width: 70%;
+            padding: 0.75rem;
+            border-radius: 10px;
+            word-wrap: break-word;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .bot .chat-bubble {
+            background: #e0f7ff;
+            color: #1e3a1f;
+            border: 1px solid #a7f3d0;
+        }
+
+        .user .chat-bubble {
+            background: #47d492;
+            color: white;
+        }
+
+        .chat-input-area {
+            padding: 1rem;
+            border-top: 2px solid #e5e7eb;
+            display: flex;
+            gap: 0.5rem;
+            background: white;
+        }
+
+        #chatInput {
+            flex: 1;
+            padding: 0.6rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+
+        #chatInput:focus {
+            outline: none;
+            border-color: #47d492;
+        }
+
+        .chat-send-btn {
+            background: #47d492;
+            color: white;
+            border: none;
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .chat-send-btn:hover {
+            background: #059669;
+        }
+
+        @media (max-width: 600px) {
+            .chatbot-modal-content {
+                width: 95%;
+                height: 80vh;
+                max-width: 100%;
+            }
+
+            .chat-bubble {
+                max-width: 85%;
+            }
+        }
+    </style>
+
+    <script>
+        // Chatbot Variables
+        let chatStep = 0;
+        let chatResponses = {};
+        const chatQuestions = [
+            { question: "Hello! 👋 I'm your Health Coach. How's your **current lifestyle**? (e.g., busy, sedentary, active, balanced)", key: 'lifestyle' },
+            { question: "Tell me about your **workout routine**. How often do you exercise? (e.g., never, 1x/week, 3x/week, daily)", key: 'workout' },
+            { question: "How do you feel about your **sleep schedule**? (e.g., great, okay, poor, inconsistent)", key: 'sleep' },
+            { question: "What about your **diet and nutrition**? (e.g., healthy, okay, poor, not sure)", key: 'diet' }
+        ];
+
+        const chatSolutions = {
+            lifestyle: {
+                negative: ["I see you're having a challenging lifestyle. Here are some tips:", "✅ Start small: Set one small goal for the day", "✅ Time management: Break your day into manageable chunks", "✅ Stress relief: Try 5-10 minutes of meditation", "✅ Sleep early: Aim for 7-8 hours"],
+                positive: ["Great! Keep maintaining that balanced lifestyle! 🎯", "✅ Set fitness goals", "✅ Track your progress", "✅ Balance work and personal time"]
+            },
+            workout: {
+                negative: ["I notice you're not exercising much. Let's change that:", "✅ Start with 15-20 minute walks", "✅ Try home workouts (YouTube)", "✅ Join a gym or fitness class", "✅ Set realistic goals (3-4x per week)"],
+                positive: ["Excellent! You have a healthy workout routine! 💪", "✅ Vary your exercises", "✅ Increase intensity gradually", "✅ Track your gains"]
+            },
+            sleep: {
+                negative: ["Poor sleep affects your health. Let's fix this:", "✅ Sleep at consistent times", "✅ Avoid screens 1 hour before bed", "✅ Create a cool, dark sleeping environment", "✅ No caffeine after 2 PM"],
+                positive: ["Great sleep schedule! That's important! 😴", "✅ Maintain consistency", "✅ Exercise during the day", "✅ Relaxing evening routines"]
+            },
+            diet: {
+                negative: ["Your diet needs improvement. Let's work on it:", "✅ Track what you eat for a week", "✅ Add more vegetables and fruits", "✅ Drink 8-10 glasses of water daily", "✅ Reduce sugary drinks and junk food"],
+                positive: ["Your diet looks good! Keep it balanced! 🥗", "✅ Portion control", "✅ Balanced macros", "✅ Stay hydrated"]
+            }
+        };
+
+        function openChatbot() {
+            document.getElementById('chatbotModal').classList.add('active');
+            document.getElementById('chatInput').focus();
+            if (chatStep === 0) {
+                setTimeout(() => addChatMessage(chatQuestions[0].question, true), 300);
+            }
+        }
+
+        function closeChatbot() {
+            document.getElementById('chatbotModal').classList.remove('active');
+        }
+
+        function addChatMessage(text, isBot = true) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `chat-message ${isBot ? 'bot' : 'user'}`;
+            msgDiv.innerHTML = `<div class="chat-bubble">${text}</div>`;
+            document.getElementById('chatMessages').appendChild(msgDiv);
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        }
+
+        function isNegativeResponse(text) {
+            const negativeWords = ['bad', 'poor', 'terrible', 'awful', 'not well', 'not good', 'never', 'no', 'sedentary', 'inconsistent', 'unhealthy', 'lazy', 'none', 'zero', 'difficult', 'struggling'];
+            return negativeWords.some(word => text.toLowerCase().includes(word));
+        }
+
+        function sendChatMessage() {
+            const text = document.getElementById('chatInput').value.trim();
+            if (!text) return;
+
+            addChatMessage(text, false);
+            document.getElementById('chatInput').value = '';
+
+            if (chatStep < chatQuestions.length) {
+                const currentQ = chatQuestions[chatStep];
+                chatResponses[currentQ.key] = text;
+                const isNegative = isNegativeResponse(text);
+                const solutionText = chatSolutions[currentQ.key][isNegative ? 'negative' : 'positive'].join('<br>');
+
+                setTimeout(() => {
+                    addChatMessage(solutionText, true);
+                    chatStep++;
+                    
+                    if (chatStep < chatQuestions.length) {
+                        setTimeout(() => addChatMessage(chatQuestions[chatStep].question, true), 1000);
+                    } else {
+                        setTimeout(() => {
+                            addChatMessage("Great! I've gathered your health information. 📊 Go back to your dashboard to create a personalized health plan!", true);
+                        }, 1000);
+                    }
+                }, 800);
+            }
+        }
+
+        document.getElementById('chatInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendChatMessage();
+        });
+
+        // Calculation Functions
+        function calculateBMI(height, weight) {
+            const heightInMeters = height / 100;
+            return (weight / (heightInMeters * heightInMeters)).toFixed(1);
+        }
+
+        function getBMIStatus(bmi) {
+            bmi = parseFloat(bmi);
+            if (bmi < 18.5) return 'Underweight';
+            if (bmi < 25) return 'Normal Weight ✅';
+            if (bmi < 30) return 'Overweight';
+            return 'Obese';
+        }
+
+        function calculateCalorieNeeds(age, gender, height, weight, activityLevel) {
+            let bmr;
+            if (gender === 'male') {
+                bmr = 10 * weight + 6.25 * height - 5 * age + 5;
+            } else {
+                bmr = 10 * weight + 6.25 * height - 5 * age - 161;
+            }
+
+            const activityFactors = {
+                'sedentary': 1.2,
+                'light': 1.375,
+                'moderate': 1.55,
+                'active': 1.725,
+                'veryactive': 1.9
+            };
+
+            return Math.round(bmr * (activityFactors[activityLevel] || 1.2));
+        }
+
+        function getIdealWeight(height) {
+            const heightInMeters = height / 100;
+            return (23 * heightInMeters * heightInMeters).toFixed(1);
+        }
+
+        // Display Functions
+        function displayDashboard(profile) {
+            const bmi = calculateBMI(profile.height, profile.weight);
+            const bmiStatus = getBMIStatus(bmi);
+            const calories = calculateCalorieNeeds(profile.age, profile.gender, profile.height, profile.weight, profile.activityLevel);
+            const idealWeight = getIdealWeight(profile.height);
+            const protein = Math.round((calories * 0.30) / 4);
+            const carbs = Math.round((calories * 0.45) / 4);
+            const fats = Math.round((calories * 0.25) / 9);
+
+            document.getElementById('displayName').textContent = profile.fullName.split(' ')[0];
+            document.getElementById('displayBMI').textContent = bmi;
+            document.getElementById('displayBMIStatus').textContent = bmiStatus;
+            document.getElementById('displayCalories').textContent = calories;
+            document.getElementById('displayIdealWeight').textContent = idealWeight;
+            document.getElementById('displayHeight').textContent = profile.height;
+            document.getElementById('displayWeight').textContent = profile.weight;
+            document.getElementById('displayAge').textContent = profile.age;
+            document.getElementById('displayProtein').textContent = protein;
+            document.getElementById('displayCarbs').textContent = carbs;
+            document.getElementById('displayFats').textContent = fats;
+        }
+
+        // Form Functions
+        function showForm() {
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('formContainer').classList.add('show');
+            window.scrollTo(0, 0);
+        }
+
+        function hideForm() {
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('formContainer').classList.remove('show');
+        }
+
+        function handleSubmit(event) {
+            event.preventDefault();
+
+            const profile = {
+                fullName: document.getElementById('fullName').value,
+                age: parseInt(document.getElementById('age').value),
+                gender: document.getElementById('gender').value,
+                height: parseInt(document.getElementById('height').value),
+                weight: parseFloat(document.getElementById('weight').value),
+                activityLevel: document.getElementById('activityLevel').value,
+                dailyCalories: parseInt(document.getElementById('dailyCalories').value)
+            };
+
+            // Save to localStorage
+            localStorage.setItem('userProfile', JSON.stringify(profile));
+            
+            // Update display
+            displayDashboard(profile);
+            
+            // Hide form and show dashboard
+            hideForm();
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('userProfile');
+                window.location.href = 'login.html';
+            }
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            const savedProfile = localStorage.getItem('userProfile');
+
+            if (savedProfile) {
+                const profile = JSON.parse(savedProfile);
+                
+                // Fill form with saved data
+                document.getElementById('fullName').value = profile.fullName;
+                document.getElementById('age').value = profile.age;
+                document.getElementById('gender').value = profile.gender;
+                document.getElementById('height').value = profile.height;
+                document.getElementById('weight').value = profile.weight;
+                document.getElementById('activityLevel').value = profile.activityLevel;
+                document.getElementById('dailyCalories').value = profile.dailyCalories;
+                
+                // Display dashboard
+                displayDashboard(profile);
+                document.getElementById('dashboard').classList.remove('hidden');
+                document.getElementById('formContainer').classList.remove('show');
+            } else {
+                // No saved data - show form
+                document.getElementById('dashboard').classList.add('hidden');
+                document.getElementById('formContainer').classList.add('show');
+            }
+        });
+    </script>
+</body>
+</html>
